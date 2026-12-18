@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Simulação do Efeito Fotocatalítico</title>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -29,24 +29,28 @@ body {
   flex-direction: column;
   align-items: center;
   min-height: 100vh;
-  padding: 16px;
+  padding: 12px;
+  overflow-x: hidden;
 }
 
 h1 {
-  font-size: 1.4rem;
-  margin-bottom: 4px;
+  font-size: clamp(1.1rem, 3.5vw, 1.4rem);
+  margin-bottom: 2px;
   color: var(--accent);
+  text-align: center;
 }
 
 .subtitle {
-  font-size: 0.8rem;
+  font-size: clamp(0.65rem, 2vw, 0.8rem);
   color: var(--muted);
-  margin-bottom: 12px;
+  margin-bottom: 10px;
+  text-align: center;
+  padding: 0 4px;
 }
 
 .container {
   display: flex;
-  gap: 16px;
+  gap: 14px;
   flex-wrap: wrap;
   justify-content: center;
   max-width: 1100px;
@@ -57,17 +61,23 @@ canvas {
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
+  width: 100%;
+  max-width: 700px;
+  height: auto;
+  aspect-ratio: 700/520;
+  display: block;
 }
 
 .panel {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 16px;
+  padding: 14px;
   width: 280px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  flex-shrink: 0;
 }
 
 .panel h2 {
@@ -91,6 +101,7 @@ canvas {
 .control-group input[type="range"] {
   width: 100%;
   accent-color: var(--accent);
+  height: 28px;
 }
 
 .value-display {
@@ -104,14 +115,17 @@ button {
   color: #fff;
   border: none;
   border-radius: 8px;
-  padding: 8px 14px;
-  font-size: 0.85rem;
+  padding: 10px 14px;
+  font-size: 0.88rem;
   cursor: pointer;
   transition: opacity 0.2s;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-button:hover { opacity: 0.85; }
-
+button:active { opacity: 0.7; }
 button.danger { background: var(--red); }
 button.success { background: var(--green); }
 
@@ -128,6 +142,7 @@ button.success { background: var(--green); }
   gap: 8px;
   font-size: 0.75rem;
   color: var(--muted);
+  min-height: 20px;
 }
 
 .legend-dot {
@@ -181,10 +196,14 @@ button.success { background: var(--green); }
   align-items: center;
   justify-content: space-between;
   font-size: 0.78rem;
+  min-height: 36px;
+  padding: 4px 0;
 }
 
 .toggle-row input[type="checkbox"] {
   accent-color: var(--accent);
+  width: 20px;
+  height: 20px;
 }
 
 select {
@@ -192,8 +211,82 @@ select {
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 6px;
-  padding: 4px 8px;
+  padding: 8px;
   font-size: 0.78rem;
+  min-height: 40px;
+  width: 100%;
+}
+
+/* Mobile layout */
+@media (max-width: 768px) {
+  body {
+    padding: 8px;
+  }
+
+  .container {
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  canvas {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .panel {
+    width: 100%;
+    max-width: 400px;
+  }
+
+  .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  button {
+    padding: 12px 14px;
+    font-size: 0.95rem;
+    min-height: 48px;
+  }
+}
+
+@media (max-width: 400px) {
+  body {
+    padding: 6px;
+  }
+
+  .panel {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+
+  .stat-box {
+    padding: 6px;
+  }
+
+  .stat-box .num {
+    font-size: 1.1rem;
+  }
+
+  .legend-item {
+    font-size: 0.7rem;
+  }
+}
+
+/* Landscape mobile */
+@media (max-height: 500px) and (orientation: landscape) {
+  body {
+    padding: 4px;
+  }
+  h1 { font-size: 0.9rem; margin-bottom: 0; }
+  .subtitle { margin-bottom: 4px; font-size: 0.6rem; }
+  canvas { max-height: 45vh; }
+  .panel { width: 100%; max-width: 100%; }
 }
 </style>
 </head>
@@ -236,7 +329,7 @@ select {
     </div>
 
     <div class="toggle-row">
-      <label>Mostrar radiais •OH</label>
+      <label>Mostrar radicais •OH</label>
       <input type="checkbox" id="showRadicals" checked>
     </div>
     <div class="toggle-row">
@@ -244,9 +337,9 @@ select {
       <input type="checkbox" id="showCharges" checked>
     </div>
 
-    <div style="display:flex; gap:6px; margin-top:6px;">
-      <button class="success" id="btnStart">▶ Iniciar</button>
-      <button class="danger" id="btnReset">↺ Resetar</button>
+    <div style="display:flex; gap:8px; margin-top:4px;">
+      <button class="success" id="btnStart" style="flex:1;">▶ Iniciar</button>
+      <button class="danger" id="btnReset" style="flex:1;">↺ Resetar</button>
     </div>
 
     <h2>📊 Estatísticas</h2>
@@ -340,13 +433,12 @@ function init() {
           x: c * spacingX + (Math.random() - 0.5) * 20,
           y: r * spacingY + (Math.random() - 0.5) * 20,
           radius: 22 + Math.random() * 6,
-          excitation: 0, // 0..1
+          excitation: 0,
         });
       }
     }
   }
 
-  // Spawn pollutants
   const count = parseInt(document.getElementById('pollutantConc').value);
   for (let i = 0; i < count; i++) {
     pollutants.push({
@@ -371,32 +463,28 @@ function spawnPhoton() {
     y: -10,
     vy: 2 + Math.random() * 2,
     vx: (Math.random() - 0.5) * 0.5,
-    alpha: 0.9,
     life: 1,
   });
 }
 
 function updatePhysics() {
   const temp = parseInt(document.getElementById('temperature').value);
-  const tempFactor = (temp - 270) / 130; // 0..1
+  const tempFactor = (temp - 270) / 130;
   const showR = document.getElementById('showRadicals').checked;
   const showC = document.getElementById('showCharges').checked;
 
-  // Photons
   spawnPhoton();
   photons.forEach(p => {
     p.y += p.vy;
     p.x += p.vx;
     p.life -= 0.005;
 
-    // Check collision with catalysts
     for (let cat of catalysts) {
       const dx = p.x - cat.x;
       const dy = p.y - cat.y;
       if (Math.sqrt(dx*dx + dy*dy) < cat.radius + 5) {
         cat.excitation = Math.min(1, cat.excitation + 0.35);
         p.life = 0;
-        // Generate electron-hole pair
         if (showC && cat.excitation > 0.5) {
           electrons.push({
             x: cat.x + (Math.random() - 0.5) * cat.radius,
@@ -420,11 +508,9 @@ function updatePhysics() {
   });
   photons = photons.filter(p => p.life > 0 && p.y < canvas.height + 10);
 
-  // Catalyst excitation decay
   catalysts.forEach(cat => {
     cat.excitation *= 0.985;
 
-    // Generate radicals when excited
     if (cat.excitation > 0.4 && showR && Math.random() < cat.excitation * 0.06 * tempFactor) {
       const angle = Math.random() * Math.PI * 2;
       radicals.push({
@@ -438,7 +524,6 @@ function updatePhysics() {
     }
   });
 
-  // Electrons & holes
   electrons.forEach(e => {
     e.x += e.vx;
     e.y += e.vy;
@@ -453,7 +538,6 @@ function updatePhysics() {
   });
   holes = holes.filter(h => h.life > 0);
 
-  // Radicals move and attack pollutants
   radicals.forEach(r => {
     r.x += r.vx;
     r.y += r.vy;
@@ -461,7 +545,6 @@ function updatePhysics() {
     r.vy *= 0.99;
     r.life--;
 
-    // Check for pollutant collision
     for (let p of pollutants) {
       if (p.degraded) continue;
       const dx = r.x - p.x;
@@ -477,7 +560,6 @@ function updatePhysics() {
   });
   radicals = radicals.filter(r => r.life > 0);
 
-  // Pollutants move and bounce
   pollutants.forEach(p => {
     if (p.degraded) {
       p.age++;
@@ -488,13 +570,11 @@ function updatePhysics() {
     p.x += p.vx;
     p.y += p.vy;
 
-    // Bounce off walls
     if (p.x < p.radius || p.x > canvas.width - p.radius) p.vx *= -1;
     if (p.y < p.radius || p.y > canvas.height - p.radius) p.vy *= -1;
     p.x = Math.max(p.radius, Math.min(canvas.width - p.radius, p.x));
     p.y = Math.max(p.radius, Math.min(canvas.height - p.radius, p.y));
 
-    // Brownian motion
     p.vx += (Math.random() - 0.5) * 0.2 * tempFactor;
     p.vy += (Math.random() - 0.5) * 0.2 * tempFactor;
     const speed = Math.sqrt(p.vx*p.vx + p.vy*p.vy);
@@ -509,7 +589,6 @@ function updatePhysics() {
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Background grid
   ctx.strokeStyle = 'rgba(255,255,255,0.03)';
   ctx.lineWidth = 1;
   for (let x = 0; x < canvas.width; x += 40) {
@@ -519,12 +598,10 @@ function draw() {
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
   }
 
-  // Draw catalysts with energy band diagram
   const catType = document.getElementById('catalyst').value;
   const colors = BAND_GAP_COLORS[catType];
 
   catalysts.forEach(cat => {
-    // Catalyst body
     const grad = ctx.createRadialGradient(cat.x - 5, cat.y - 5, 2, cat.x, cat.y, cat.radius);
     grad.addColorStop(0, 'rgba(200,210,230,0.35)');
     grad.addColorStop(1, 'rgba(60,80,120,0.25)');
@@ -536,7 +613,6 @@ function draw() {
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Glow when excited
     if (cat.excitation > 0.1) {
       const glowGrad = ctx.createRadialGradient(cat.x, cat.y, cat.radius * 0.5, cat.x, cat.y, cat.radius * 1.8);
       glowGrad.addColorStop(0, `rgba(100,160,255,${cat.excitation * 0.25})`);
@@ -547,14 +623,12 @@ function draw() {
       ctx.fill();
     }
 
-    // Mini band diagram on the catalyst
     const bw = 20, bh = 16;
     const bx = cat.x - bw/2, by = cat.y - bh/2 - cat.radius - 18;
     ctx.fillStyle = colors.valence + '99';
     ctx.fillRect(bx, by + bh/2, bw, bh/2);
     ctx.fillStyle = colors.conduction + '99';
     ctx.fillRect(bx, by, bw, bh/2);
-    // Gap arrow when excited
     if (cat.excitation > 0.2) {
       const arrowY = by + bh/2 - cat.excitation * 6;
       ctx.strokeStyle = `rgba(255,255,200,${cat.excitation})`;
@@ -563,7 +637,6 @@ function draw() {
       ctx.moveTo(cat.x, by + bh/2 + 1);
       ctx.lineTo(cat.x, arrowY);
       ctx.stroke();
-      // Arrow head
       ctx.beginPath();
       ctx.moveTo(cat.x - 3, arrowY + 4);
       ctx.lineTo(cat.x, arrowY);
@@ -572,13 +645,11 @@ function draw() {
     }
   });
 
-  // Draw photons
   photons.forEach(p => {
     ctx.fillStyle = `rgba(255,255,200,${p.life * 0.8})`;
     ctx.beginPath();
     ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
     ctx.fill();
-    // Trail
     ctx.strokeStyle = `rgba(255,255,200,${p.life * 0.3})`;
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -587,7 +658,6 @@ function draw() {
     ctx.stroke();
   });
 
-  // Draw electrons
   electrons.forEach(e => {
     const alpha = e.life / e.maxLife;
     ctx.fillStyle = `rgba(160,128,240,${alpha})`;
@@ -600,7 +670,6 @@ function draw() {
     ctx.fill();
   });
 
-  // Draw holes
   holes.forEach(h => {
     const alpha = h.life / h.maxLife;
     ctx.fillStyle = `rgba(255,230,80,${alpha})`;
@@ -613,20 +682,17 @@ function draw() {
     ctx.fill();
   });
 
-  // Draw radicals
   radicals.forEach(r => {
     const alpha = r.life / r.maxLife;
     ctx.fillStyle = `rgba(240,224,80,${alpha})`;
     ctx.beginPath();
     ctx.arc(r.x, r.y, 3.5, 0, Math.PI * 2);
     ctx.fill();
-    // Dot indicator
     ctx.fillStyle = `rgba(255,255,255,${alpha})`;
     ctx.font = '5px sans-serif';
     ctx.fillText('.', r.x - 1.5, r.y - 5);
   });
 
-  // Draw pollutants
   pollutants.forEach(p => {
     if (p.radius < 0.5) return;
     const alpha = p.degraded ? Math.max(0, 1 - p.age / 60) : 1;
@@ -642,7 +708,6 @@ function draw() {
     ctx.fill();
   });
 
-  // Light beam indicator at top
   const lightIntensity = parseInt(document.getElementById('lightIntensity').value) / 100;
   if (lightIntensity > 0) {
     const beamGrad = ctx.createLinearGradient(0, 0, 0, 60);
@@ -652,14 +717,12 @@ function draw() {
     ctx.fillRect(0, 0, canvas.width, 60);
   }
 
-  // Water label
   ctx.fillStyle = 'rgba(100,140,200,0.15)';
   ctx.font = '60px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('H₂O', canvas.width / 2, canvas.height / 2 + 20);
   ctx.textAlign = 'left';
 
-  // Process label
   if (time < 120) {
     const fadeIn = 1 - time / 120;
     ctx.fillStyle = `rgba(255,255,255,${fadeIn * 0.7})`;
@@ -682,8 +745,8 @@ function updateStats() {
   const degradPct = 100 - intactPct;
   const bar = document.getElementById('distBar');
   bar.innerHTML = `
-    <div class="seg" style="background:var(--red);width:${intactPct}"></div>
-    <div class="seg" style="background:var(--green);width:${degradPct}"></div>
+    <div class="seg" style="background:var(--red);width:${intactPct}%"></div>
+    <div class="seg" style="background:var(--green);width:${degradPct}%"></div>
   `;
 }
 
