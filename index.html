@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulação do Efeito Fotocatalítico</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #0a0e1a;
+  --surface: #131829;
+  --border: #2a3050;
+  --text: #e0e4f0;
+  --muted: #8890a8;
+  --accent: #5b8def;
+  --accent2: #f0a040;
+  --green: #4ecb71;
+  --red: #f06060;
+  --purple: #a080f0;
+  --yellow: #f0e060;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  padding: 16px;
+}
+
+h1 {
+  font-size: 1.4rem;
+  margin-bottom: 4px;
+  color: var(--accent);
+}
+
+.subtitle {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+
+.container {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 1100px;
+  width: 100%;
+}
+
+canvas {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.panel h2 {
+  font-size: 0.95rem;
+  color: var(--accent);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.control-group label {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.control-group input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.value-display {
+  font-size: 0.75rem;
+  color: var(--accent2);
+  text-align: right;
+}
+
+button {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+button:hover { opacity: 0.85; }
+
+button.danger { background: var(--red); }
+button.success { background: var(--green); }
+
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.stat-box {
+  background: rgba(255,255,255,0.03);
+  border-radius: 6px;
+  padding: 8px;
+  text-align: center;
+}
+
+.stat-box .num {
+  font-size: 1.3rem;
+  font-weight: bold;
+}
+
+.stat-box .lbl {
+  font-size: 0.68rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.mechanism-bar {
+  display: flex;
+  gap: 3px;
+  margin-top: 4px;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(255,255,255,0.05);
+}
+
+.mechanism-bar .seg {
+  transition: width 0.5s;
+  border-radius: 4px;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+}
+
+.toggle-row input[type="checkbox"] {
+  accent-color: var(--accent);
+}
+
+select {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+}
+</style>
+</head>
+<body>
+
+<h1>⚡ Simulação do Efeito Fotocatalítico</h1>
+<p class="subtitle">Mecanismo de degradação de poluentes por partículas de semicondutor (TiO₂) sob irradiação</p>
+
+<div class="container">
+  <canvas id="sim" width="700" height="520"></canvas>
+
+  <div class="panel">
+    <h2>⚙️ Controles</h2>
+
+    <div class="control-group">
+      <label>Intensidade da Luz (fótons)</label>
+      <input type="range" id="lightIntensity" min="0" max="100" value="60">
+      <span class="value-display" id="lightVal">60%</span>
+    </div>
+
+    <div class="control-group">
+      <label>Concentração de Poluentes</label>
+      <input type="range" id="pollutantConc" min="10" max="200" value="80">
+      <span class="value-display" id="pollVal">80 moléculas</span>
+    </div>
+
+    <div class="control-group">
+      <label>Temperatura (K)</label>
+      <input type="range" id="temperature" min="270" max="400" value="298">
+      <span class="value-display" id="tempVal">298 K</span>
+    </div>
+
+    <div class="control-group">
+      <label>Catalisador</label>
+      <select id="catalyst">
+        <option value="tio2">TiO₂ (Dióxido de Titânio)</option>
+        <option value="zno">ZnO (Óxido de Zinco)</option>
+        <option value="gcn">g-C₃N₄ (Nitreto de Carbono)</option>
+      </select>
+    </div>
+
+    <div class="toggle-row">
+      <label>Mostrar radiais •OH</label>
+      <input type="checkbox" id="showRadicals" checked>
+    </div>
+    <div class="toggle-row">
+      <label>Mostrar e⁻ e h⁺</label>
+      <input type="checkbox" id="showCharges" checked>
+    </div>
+
+    <div style="display:flex; gap:6px; margin-top:6px;">
+      <button class="success" id="btnStart">▶ Iniciar</button>
+      <button class="danger" id="btnReset">↺ Resetar</button>
+    </div>
+
+    <h2>📊 Estatísticas</h2>
+    <div class="stats">
+      <div class="stat-box">
+        <div class="num" id="statDegraded" style="color:var(--green)">0</div>
+        <div class="lbl">Degradadas</div>
+      </div>
+      <div class="stat-box">
+        <div class="num" id="statRemaining" style="color:var(--red)">0</div>
+        <div class="lbl">Restantes</div>
+      </div>
+      <div class="stat-box">
+        <div class="num" id="statRadicals" style="color:var(--yellow)">0</div>
+        <div class="lbl">Radiais •OH</div>
+      </div>
+      <div class="stat-box">
+        <div class="num" id="statEfficiency" style="color:var(--accent)">0%</div>
+        <div class="lbl">Eficiência</div>
+      </div>
+    </div>
+
+    <h2>Distribuição</h2>
+    <div style="font-size:0.72rem;color:var(--muted);">Poluentes intactos vs degradados</div>
+    <div class="mechanism-bar" id="distBar">
+      <div class="seg" style="background:var(--red);width:100%"></div>
+      <div class="seg" style="background:var(--green);width:0%"></div>
+    </div>
+
+    <h2 style="margin-top:8px;">🔬 Legenda</h2>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--accent2)"></div> Partícula catalisador</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div> Molécula poluente</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> Produto degradado</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div> Radical •OH</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--purple)"></div> Elétrons (e⁻)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div> Lacunas (h⁺)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#fff"></div> Fótons (luz)</div>
+    </div>
+
+    <div style="font-size:0.68rem;color:var(--muted);margin-top:4px;line-height:1.4;">
+      O processo segue: absorção de fóton → geração e⁻/h⁺ → formação de •OH → oxidação do poluente.
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('sim');
+const ctx = canvas.getContext('2d');
+
+// State
+let running = false;
+let animId = null;
+let time = 0;
+let catalysts = [];
+let pollutants = [];
+let radicals = [];
+let electrons = [];
+let holes = [];
+let photons = [];
+let degradedCount = 0;
+const MAX_CATALYSTS = 12;
+const BAND_GAP_COLORS = {
+  tio2: { conduction: '#4080e0', valence: '#2040a0' },
+  zno:  { conduction: '#50a040', valence: '#206030' },
+  gcn:  { conduction: '#c08020', valence: '#805010' },
+};
+const BAND_GAP_NAMES = {
+  tio2: 'TiO₂', zno: 'ZnO', gcn: 'g-C₃N₄'
+};
+
+function init() {
+  const catType = document.getElementById('catalyst').value;
+  catalysts = [];
+  pollutants = [];
+  radicals = [];
+  electrons = [];
+  holes = [];
+  photons = [];
+  degradedCount = 0;
+  time = 0;
+
+  // Place catalysts in a grid-ish pattern
+  const cols = 4, rows = 3;
+  const spacingX = canvas.width / (cols + 1);
+  const spacingY = canvas.height / (rows + 1);
+  for (let r = 1; r <= rows; r++) {
+    for (let c = 1; c <= cols; c++) {
+      if (catalysts.length < MAX_CATALYSTS) {
+        catalysts.push({
+          x: c * spacingX + (Math.random() - 0.5) * 20,
+          y: r * spacingY + (Math.random() - 0.5) * 20,
+          radius: 22 + Math.random() * 6,
+          excitation: 0, // 0..1
+        });
+      }
+    }
+  }
+
+  // Spawn pollutants
+  const count = parseInt(document.getElementById('pollutantConc').value);
+  for (let i = 0; i < count; i++) {
+    pollutants.push({
+      x: 30 + Math.random() * (canvas.width - 60),
+      y: 30 + Math.random() * (canvas.height - 60),
+      vx: (Math.random() - 0.5) * 1.5,
+      vy: (Math.random() - 0.5) * 1.5,
+      degraded: false,
+      radius: 5 + Math.random() * 3,
+      age: 0,
+    });
+  }
+  updateStats();
+}
+
+function spawnPhoton() {
+  const intensity = parseInt(document.getElementById('lightIntensity').value) / 100;
+  if (Math.random() > intensity * 0.4) return;
+
+  photons.push({
+    x: Math.random() * canvas.width,
+    y: -10,
+    vy: 2 + Math.random() * 2,
+    vx: (Math.random() - 0.5) * 0.5,
+    alpha: 0.9,
+    life: 1,
+  });
+}
+
+function updatePhysics() {
+  const temp = parseInt(document.getElementById('temperature').value);
+  const tempFactor = (temp - 270) / 130; // 0..1
+  const showR = document.getElementById('showRadicals').checked;
+  const showC = document.getElementById('showCharges').checked;
+
+  // Photons
+  spawnPhoton();
+  photons.forEach(p => {
+    p.y += p.vy;
+    p.x += p.vx;
+    p.life -= 0.005;
+
+    // Check collision with catalysts
+    for (let cat of catalysts) {
+      const dx = p.x - cat.x;
+      const dy = p.y - cat.y;
+      if (Math.sqrt(dx*dx + dy*dy) < cat.radius + 5) {
+        cat.excitation = Math.min(1, cat.excitation + 0.35);
+        p.life = 0;
+        // Generate electron-hole pair
+        if (showC && cat.excitation > 0.5) {
+          electrons.push({
+            x: cat.x + (Math.random() - 0.5) * cat.radius,
+            y: cat.y - cat.radius * 0.4,
+            vx: (Math.random() - 0.5) * 2,
+            vy: -1 - Math.random(),
+            life: 80 + Math.random() * 60,
+            maxLife: 80 + Math.random() * 60,
+          });
+          holes.push({
+            x: cat.x + (Math.random() - 0.5) * cat.radius,
+            y: cat.y + cat.radius * 0.4,
+            vx: (Math.random() - 0.5) * 2,
+            vy: 1 + Math.random(),
+            life: 80 + Math.random() * 60,
+            maxLife: 80 + Math.random() * 60,
+          });
+        }
+      }
+    }
+  });
+  photons = photons.filter(p => p.life > 0 && p.y < canvas.height + 10);
+
+  // Catalyst excitation decay
+  catalysts.forEach(cat => {
+    cat.excitation *= 0.985;
+
+    // Generate radicals when excited
+    if (cat.excitation > 0.4 && showR && Math.random() < cat.excitation * 0.06 * tempFactor) {
+      const angle = Math.random() * Math.PI * 2;
+      radicals.push({
+        x: cat.x + Math.cos(angle) * (cat.radius + 5),
+        y: cat.y + Math.sin(angle) * (cat.radius + 5),
+        vx: Math.cos(angle) * (1 + Math.random()),
+        vy: Math.sin(angle) * (1 + Math.random()),
+        life: 40 + Math.random() * 50,
+        maxLife: 40 + Math.random() * 50,
+      });
+    }
+  });
+
+  // Electrons & holes
+  electrons.forEach(e => {
+    e.x += e.vx;
+    e.y += e.vy;
+    e.life--;
+  });
+  electrons = electrons.filter(e => e.life > 0);
+
+  holes.forEach(h => {
+    h.x += h.vx;
+    h.y += h.vy;
+    h.life--;
+  });
+  holes = holes.filter(h => h.life > 0);
+
+  // Radicals move and attack pollutants
+  radicals.forEach(r => {
+    r.x += r.vx;
+    r.y += r.vy;
+    r.vx *= 0.99;
+    r.vy *= 0.99;
+    r.life--;
+
+    // Check for pollutant collision
+    for (let p of pollutants) {
+      if (p.degraded) continue;
+      const dx = r.x - p.x;
+      const dy = r.y - p.y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < 15) {
+        p.degraded = true;
+        degradedCount++;
+        r.life = 0;
+        break;
+      }
+    }
+  });
+  radicals = radicals.filter(r => r.life > 0);
+
+  // Pollutants move and bounce
+  pollutants.forEach(p => {
+    if (p.degraded) {
+      p.age++;
+      p.radius *= 0.97;
+      if (p.radius < 0.5) p.radius = 0.5;
+      return;
+    }
+    p.x += p.vx;
+    p.y += p.vy;
+
+    // Bounce off walls
+    if (p.x < p.radius || p.x > canvas.width - p.radius) p.vx *= -1;
+    if (p.y < p.radius || p.y > canvas.height - p.radius) p.vy *= -1;
+    p.x = Math.max(p.radius, Math.min(canvas.width - p.radius, p.x));
+    p.y = Math.max(p.radius, Math.min(canvas.height - p.radius, p.y));
+
+    // Brownian motion
+    p.vx += (Math.random() - 0.5) * 0.2 * tempFactor;
+    p.vy += (Math.random() - 0.5) * 0.2 * tempFactor;
+    const speed = Math.sqrt(p.vx*p.vx + p.vy*p.vy);
+    const maxSpeed = 2 + tempFactor;
+    if (speed > maxSpeed) {
+      p.vx = (p.vx / speed) * maxSpeed;
+      p.vy = (p.vy / speed) * maxSpeed;
+    }
+  });
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Background grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < canvas.width; x += 40) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+  }
+  for (let y = 0; y < canvas.height; y += 40) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+  }
+
+  // Draw catalysts with energy band diagram
+  const catType = document.getElementById('catalyst').value;
+  const colors = BAND_GAP_COLORS[catType];
+
+  catalysts.forEach(cat => {
+    // Catalyst body
+    const grad = ctx.createRadialGradient(cat.x - 5, cat.y - 5, 2, cat.x, cat.y, cat.radius);
+    grad.addColorStop(0, 'rgba(200,210,230,0.35)');
+    grad.addColorStop(1, 'rgba(60,80,120,0.25)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cat.x, cat.y, cat.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(150,170,210,0.4)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Glow when excited
+    if (cat.excitation > 0.1) {
+      const glowGrad = ctx.createRadialGradient(cat.x, cat.y, cat.radius * 0.5, cat.x, cat.y, cat.radius * 1.8);
+      glowGrad.addColorStop(0, `rgba(100,160,255,${cat.excitation * 0.25})`);
+      glowGrad.addColorStop(1, 'rgba(100,160,255,0)');
+      ctx.fillStyle = glowGrad;
+      ctx.beginPath();
+      ctx.arc(cat.x, cat.y, cat.radius * 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Mini band diagram on the catalyst
+    const bw = 20, bh = 16;
+    const bx = cat.x - bw/2, by = cat.y - bh/2 - cat.radius - 18;
+    ctx.fillStyle = colors.valence + '99';
+    ctx.fillRect(bx, by + bh/2, bw, bh/2);
+    ctx.fillStyle = colors.conduction + '99';
+    ctx.fillRect(bx, by, bw, bh/2);
+    // Gap arrow when excited
+    if (cat.excitation > 0.2) {
+      const arrowY = by + bh/2 - cat.excitation * 6;
+      ctx.strokeStyle = `rgba(255,255,200,${cat.excitation})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cat.x, by + bh/2 + 1);
+      ctx.lineTo(cat.x, arrowY);
+      ctx.stroke();
+      // Arrow head
+      ctx.beginPath();
+      ctx.moveTo(cat.x - 3, arrowY + 4);
+      ctx.lineTo(cat.x, arrowY);
+      ctx.lineTo(cat.x + 3, arrowY + 4);
+      ctx.stroke();
+    }
+  });
+
+  // Draw photons
+  photons.forEach(p => {
+    ctx.fillStyle = `rgba(255,255,200,${p.life * 0.8})`;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+    // Trail
+    ctx.strokeStyle = `rgba(255,255,200,${p.life * 0.3})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(p.x - p.vx * 3, p.y - p.vy * 3);
+    ctx.stroke();
+  });
+
+  // Draw electrons
+  electrons.forEach(e => {
+    const alpha = e.life / e.maxLife;
+    ctx.fillStyle = `rgba(160,128,240,${alpha})`;
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = `rgba(160,128,240,${alpha * 0.5})`;
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, 6, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Draw holes
+  holes.forEach(h => {
+    const alpha = h.life / h.maxLife;
+    ctx.fillStyle = `rgba(255,230,80,${alpha})`;
+    ctx.beginPath();
+    ctx.arc(h.x, h.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = `rgba(255,230,80,${alpha * 0.4})`;
+    ctx.beginPath();
+    ctx.arc(h.x, h.y, 6, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Draw radicals
+  radicals.forEach(r => {
+    const alpha = r.life / r.maxLife;
+    ctx.fillStyle = `rgba(240,224,80,${alpha})`;
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    // Dot indicator
+    ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+    ctx.font = '5px sans-serif';
+    ctx.fillText('.', r.x - 1.5, r.y - 5);
+  });
+
+  // Draw pollutants
+  pollutants.forEach(p => {
+    if (p.radius < 0.5) return;
+    const alpha = p.degraded ? Math.max(0, 1 - p.age / 60) : 1;
+    const baseAlpha = p.degraded ? alpha * 0.6 : alpha;
+
+    if (p.degraded) {
+      ctx.fillStyle = `rgba(78,203,113,${baseAlpha})`;
+    } else {
+      ctx.fillStyle = `rgba(240,96,96,${baseAlpha})`;
+    }
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Light beam indicator at top
+  const lightIntensity = parseInt(document.getElementById('lightIntensity').value) / 100;
+  if (lightIntensity > 0) {
+    const beamGrad = ctx.createLinearGradient(0, 0, 0, 60);
+    beamGrad.addColorStop(0, `rgba(255,255,200,${lightIntensity * 0.15})`);
+    beamGrad.addColorStop(1, 'rgba(255,255,200,0)');
+    ctx.fillStyle = beamGrad;
+    ctx.fillRect(0, 0, canvas.width, 60);
+  }
+
+  // Water label
+  ctx.fillStyle = 'rgba(100,140,200,0.15)';
+  ctx.font = '60px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('H₂O', canvas.width / 2, canvas.height / 2 + 20);
+  ctx.textAlign = 'left';
+
+  // Process label
+  if (time < 120) {
+    const fadeIn = 1 - time / 120;
+    ctx.fillStyle = `rgba(255,255,255,${fadeIn * 0.7})`;
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText('Processo fotocatalítico ativo', 16, 24);
+  }
+}
+
+function updateStats() {
+  const total = pollutants.length;
+  const remaining = pollutants.filter(p => !p.degraded).length;
+  const eff = total > 0 ? ((degradedCount / total) * 100).toFixed(1) : 0;
+
+  document.getElementById('statDegraded').textContent = degradedCount;
+  document.getElementById('statRemaining').textContent = remaining;
+  document.getElementById('statRadicals').textContent = radicals.length;
+  document.getElementById('statEfficiency').textContent = eff + '%';
+
+  const intactPct = (remaining / total * 100) || 0;
+  const degradPct = 100 - intactPct;
+  const bar = document.getElementById('distBar');
+  bar.innerHTML = `
+    <div class="seg" style="background:var(--red);width:${intactPct}"></div>
+    <div class="seg" style="background:var(--green);width:${degradPct}"></div>
+  `;
+}
+
+function loop() {
+  if (!running) return;
+  time++;
+  updatePhysics();
+  draw();
+  if (time % 10 === 0) updateStats();
+  animId = requestAnimationFrame(loop);
+}
+
+// Controls
+document.getElementById('lightIntensity').addEventListener('input', e => {
+  document.getElementById('lightVal').textContent = e.target.value + '%';
+});
+document.getElementById('pollutantConc').addEventListener('input', e => {
+  document.getElementById('pollVal').textContent = e.target.value + ' moléculas';
+});
+document.getElementById('temperature').addEventListener('input', e => {
+  document.getElementById('tempVal').textContent = e.target.value + ' K';
+});
+
+document.getElementById('btnStart').addEventListener('click', () => {
+  if (running) {
+    running = false;
+    cancelAnimationFrame(animId);
+    document.getElementById('btnStart').textContent = '▶ Iniciar';
+  } else {
+    running = true;
+    loop();
+    document.getElementById('btnStart').textContent = '⏸ Pausar';
+  }
+});
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  running = false;
+  cancelAnimationFrame(animId);
+  document.getElementById('btnStart').textContent = '▶ Iniciar';
+  init();
+  draw();
+});
+
+document.getElementById('catalyst').addEventListener('change', () => {
+  init();
+  draw();
+});
+
+// Initial draw
+init();
+draw();
+</script>
+</body>
+</html>
